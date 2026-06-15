@@ -1004,6 +1004,7 @@ contains
     call catalyst_conduit_node_set_path_char8_str(params, "catalyst/scripts/script0", trim(adjustl(self%vtkpipeline)))
     call catalyst_conduit_node_set_path_char8_str(params, "catalyst_load/implementation", "paraview")
     call catalyst_conduit_node_set_path_char8_str(params, "catalyst_load/search_paths/paraview", PARAVIEW_IMPL_DIR)
+    call catalyst_conduit_node_set_path_char8_str(params, "catalyst/viskores/args", "--viskores-device=Kokkos")
     code = c_catalyst_initialize(params)
     if (code /= catalyst_status_ok) then
       write (error_unit, *) "failed to initialize: ", code

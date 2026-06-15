@@ -151,4 +151,6 @@
 #define __I4_WBUF_RYRZ_S(i,j,k,m) (((i)-(1))+((nv)-(1)+1)*((j)-(1))+((nv)-(1)+1)*((nx)-(1)+1)*((k)-(1))+((nv)-(1)+1)*((nx)-(1)+1)*((ng)-(1)+1)*((m)-(1)))
 #define __I4_WRECYC(i,j,k,m) (((i)-(1))+((ng)-(1)+1)*((j)-(1))+((ng)-(1)+1)*((ny)-(1)+1)*((k)-(1))+((ng)-(1)+1)*((ny)-(1)+1)*((nz)-(1)+1)*((m)-(1)))
 #define __I4_W_AUX(i,j,k,m) (((i)-(1-ng))+((nx+ng)-(1-ng)+1)*((j)-(1-ng))+((nx+ng)-(1-ng)+1)*((ny+ng)-(1-ng)+1)*((k)-(1-ng))+((nx+ng)-(1-ng)+1)*((ny+ng)-(1-ng)+1)*((nz+ng)-(1-ng)+1)*((m)-(1)))
+#define __I4_SRC(i,j,k,m) (((i)-1) + size_x_src*((j)-1) + size_x_src*size_y_src*((k)-1) + size_x_src*size_y_src*size_z_src*((m)-1))
+#define __I4_DST(i,j,k,m) (((i)-1) + size_x_dst*((j)-1) + size_x_dst*size_y_dst*((k)-1) + size_x_dst*size_y_dst*size_z_dst*((m)-1))
 #define __I5_W_TSPEC(i,j,k,m,l) (((i)-(1))+((nx)-(1)+1)*((j)-(1))+((nx)-(1)+1)*((nz)-(1)+1)*((k)-(1))+((nx)-(1)+1)*((nz)-(1)+1)*((ndft)-(1)+1)*((m)-(1))+((nx)-(1)+1)*((nz)-(1)+1)*((ndft)-(1)+1)*((2)-(1)+1)*((l)-(1)))
