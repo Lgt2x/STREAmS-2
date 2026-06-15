@@ -1954,6 +1954,26 @@ module streams_kernels_amd
 
     endsubroutine insitu_schlieren_c2_kernel_wrapper
   endinterface
+
+  interface
+    subroutine compact_kernel_wrapper(stream, src, dst, &
+      &l, ll, &
+      &size_x_src, size_y_src, size_z_src, &
+      &size_x_dst, size_y_dst, size_z_dst, &
+      &x_offset, y_offset, z_offset) bind(c, name="compact_kernel_wrapper")
+
+      import :: c_ptr, c_rkind, c_int
+      implicit none
+
+      type(c_ptr),    value :: stream
+      type(c_ptr),    value :: src, dst
+      integer(c_int), value :: l, ll
+      integer(c_int), value :: size_x_src, size_y_src, size_z_src
+      integer(c_int), value :: size_x_dst, size_y_dst, size_z_dst
+      integer(c_int), value :: x_offset, y_offset, z_offset
+
+    end subroutine compact_kernel_wrapper
+  end interface
 contains
 
   subroutine zero_flux_kernel(nx,ny,nz,nv,fl_gpu)

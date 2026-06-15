@@ -56,6 +56,7 @@ module streams_equation_singleideal_amd_object
     real(rkind), dimension(:,:,:,:), pointer :: w_aux_gpu
     integer, dimension(:,:,:), pointer :: fluid_mask_gpu
     integer, dimension(:,:,:,:), pointer :: ep_ord_change_gpu
+    real(rkind), dimension(:,:,:,:), pointer :: psi_pv_gpu
 
     real(rkind), dimension(:), pointer :: winf_gpu, winf_past_shock_gpu
     real(rkind), allocatable, dimension(:,:,:,:) :: w_aux_debug
@@ -172,6 +173,8 @@ contains
         call hipCheck(hipMalloc(self%add_list_gpu,(n_add_list)-(1)+1))
         call hipCheck(hipMemcpy(self%add_list_gpu , self%equation_base%add_list,hipMemcpyHostToDevice))
       endif
+      if (npsi_pv > 0) call hipCheck(hipMalloc(self%psi_pv_gpu, nxel_ins - nxsl_ins + 1, &
+        nyel_ins - nysl_ins + 1, nzel_ins - nzsl_ins + 1, npsi_pv))
     endassociate
   endsubroutine insitu_alloc_gpu
 
@@ -1757,21 +1760,36 @@ contains
     & aux_list_name => self%equation_base%aux_list_name, add_list_name => self%equation_base%add_list_nam&
     &e, time_insitu => self%equation_base%time_insitu)
 
-      call hipCheck(hipMemcpy(self%equation_base%w_aux , w_aux_gpu,hipMemcpyDeviceToHost))
-      call hipCheck(hipMemcpy(self%equation_base%psi , psi_gpu,hipMemcpyDeviceToHost))
+      do l = 1, n_aux_list
+        ll = self%equation_base%aux_list(l)
+        call compact_kernel_wrapper(c_null_ptr, &
+          c_loc(w_aux_gpu), c_loc(self%psi_pv_gpu), &
+          l, ll, &
+          ubound(w_aux_gpu, 1) - lbound(w_aux_gpu, 1) + 1, &
+          ubound(w_aux_gpu, 2) - lbound(w_aux_gpu, 2) + 1, &
+          ubound(w_aux_gpu, 3) - lbound(w_aux_gpu, 3) + 1, &
+          ubound(self%psi_pv_gpu, 1) - lbound(self%psi_pv_gpu, 1) + 1, &
+          ubound(self%psi_pv_gpu, 2) - lbound(self%psi_pv_gpu, 2) + 1, &
+          ubound(self%psi_pv_gpu, 3) - lbound(self%psi_pv_gpu, 3) + 1, &
+          nxsl_ins - lbound(self%equation_base%w_aux, 1), &
+          nysl_ins - lbound(self%equation_base%w_aux, 2), &
+          nzsl_ins - lbound(self%equation_base%w_aux, 3))
+        call hipCheck(hipDeviceSynchronize())
+      end do
 
-      do k=nzsl_ins,nzel_ins
-        do j=nysl_ins,nyel_ins
-          do i=nxsl_ins,nxel_ins
-            do l=1,n_aux_list
-              ll = self%equation_base%aux_list(l)
-              self%equation_base%psi_pv(i,j,k,l) = self%equation_base%w_aux(i,j,k,ll)
-            enddo
-            do l=1,npsi
-              self%equation_base%psi_pv(i,j,k,n_aux_list+l) = self%equation_base%psi(i,j,k,l)
-            enddo
-          enddo
-        enddo
+      do l = 1, npsi
+        call compact_kernel_wrapper(c_null_ptr, &
+        c_loc(psi_gpu), c_loc(self%psi_pv_gpu), &
+        l + n_aux_list, l, &
+        ubound(psi_gpu, 1) - lbound(psi_gpu, 1) + 1, &
+        ubound(psi_gpu, 2) - lbound(psi_gpu, 2) + 1, &
+        ubound(psi_gpu, 3) - lbound(psi_gpu, 3) + 1, &
+        ubound(self%psi_pv_gpu, 1) - lbound(self%psi_pv_gpu, 1) + 1, &
+        ubound(self%psi_pv_gpu, 2) - lbound(self%psi_pv_gpu, 2) + 1, &
+        ubound(self%psi_pv_gpu, 3) - lbound(self%psi_pv_gpu, 3) + 1, &
+        nxsl_ins - lbound(self%equation_base%psi, 1), &
+        nysl_ins - lbound(self%equation_base%psi, 2), &
+        nzsl_ins - lbound(self%equation_base%psi, 3))
       enddo
 
       if(self%equation_base%insitu_platform == "catalyst-v1") then
@@ -1846,7 +1864,9 @@ contains
 
       do l=1,n_aux_list
         vx(l) = catalyst_conduit_node_create()
-        call catalyst_conduit_node_set_external_float_32_64_ptr(vx(l), self%equation_base%psi_pv(:,:,:,l), n_points)
+
+        call catalyst_conduit_node_set_external_float_32_64_ptr(vx(l), self%psi_pv_gpu(:,:,:,l), n_points)
+
         call catalyst_conduit_node_set_path_char8_str(mesh, "fields/"//trim(adjustl(aux_list_name(l)))//"/association", "vertex")
         call catalyst_conduit_node_set_path_char8_str(mesh, "fields/"//trim(adjustl(aux_list_name(l)))//"/topology", "mesh")
         call catalyst_conduit_node_set_path_char8_str(mesh, "fields/"//trim(adjustl(aux_list_name(l)&
@@ -1855,8 +1875,10 @@ contains
       enddo
       do l=1,n_add_list
         vx(n_aux_list+l) = catalyst_conduit_node_create()
-        call catalyst_conduit_node_set_external_float_32_64_ptr(vx(n_aux_list+l),&
-        & self%equation_base%psi_pv(:,:,:,n_aux_list+l), n_points)
+
+        call catalyst_conduit_node_set_external_float_32_64_ptr(vx(n_aux_list+l), &
+          & self%psi_pv_gpu(:,:,:,n_aux_list+l), n_points)
+
         call catalyst_conduit_node_set_path_char8_str(mesh, "fields/"//trim(adjustl(add_list_name(l)))//"/association", "vertex")
         call catalyst_conduit_node_set_path_char8_str(mesh, "fields/"//trim(adjustl(add_list_name(l)))//"/topology", "mesh")
         call catalyst_conduit_node_set_path_char8_str(mesh, "fields/"//trim(adjustl(add_list_name(l)&
@@ -1865,13 +1887,7 @@ contains
         &e(l)))//"/values", vx(n_aux_list+l))
       enddo
 
-
       call catalyst_conduit_node_set_path_external_node(catalyst_exec_params, "catalyst/channels/grid/data", mesh)
-
-#if 1
-      call catalyst_conduit_node_print(catalyst_exec_params)
-
-#endif
 
       code = c_catalyst_execute(catalyst_exec_params)
       if (code /= catalyst_status_ok) then

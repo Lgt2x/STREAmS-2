@@ -14262,3 +14262,39 @@ hipLaunchKernelGGL((insitu_schlieren_c2_kernel),grid,block,0,stream,nv,nx,ny,nz,
 }
 }
 
+
+__global__ void compact_kernel(
+const real* src, real* dst,
+int l, int ll, 
+int size_x_src, int size_y_src, int size_z_src,
+int size_x_dst, int size_y_dst, int size_z_dst,
+int x_offset, int y_offset, int z_offset)
+{
+int i = blockIdx.x * blockDim.x + threadIdx.x + 1;
+int j = blockIdx.y * blockDim.y + threadIdx.y + 1;
+int k = blockIdx.z * blockDim.z + threadIdx.z + 1;
+
+if (i > size_x_dst || j > size_y_dst || k > size_z_dst) return;
+
+dst[__I4_DST(i,j,k,l)] = src[__I4_SRC(i + x_offset, j + y_offset, k + z_offset, ll)];
+}
+
+extern "C" {
+void compact_kernel_wrapper(hipStream_t stream, const real* src, real* dst, int l, int ll,
+int size_x_src, int size_y_src, int size_z_src,
+int size_x_dst, int size_y_dst, int size_z_dst,
+int x_offset, int y_offset, int z_offset)
+{
+dim3 threads(8, 8, 8);
+dim3 blocks(
+(size_x_dst + threads.x - 1) / threads.x,
+(size_y_dst + threads.y - 1) / threads.y,
+(size_z_dst + threads.z - 1) / threads.z
+);
+hipLaunchKernelGGL(
+(compact_kernel), blocks, threads, 0, stream, src, dst, l, ll, 
+size_x_src, size_y_src, size_z_src,
+size_x_dst, size_y_dst, size_z_dst,
+x_offset, y_offset, z_offset);
+}
+}
