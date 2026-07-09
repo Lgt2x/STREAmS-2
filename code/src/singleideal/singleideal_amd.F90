@@ -97,6 +97,8 @@ module streams_equation_singleideal_amd_object
     integer, dimension(:), pointer :: aux_list_gpu, add_list_gpu
     !insitu_var_end
 
+    integer(kind=8) :: total_ms, coprocess_ms, catalyst_execute_ms
+
   contains
     procedure, pass(self) :: compute_dt
     procedure, pass(self) :: initialize
@@ -1516,8 +1518,14 @@ contains
     real(rkind) :: timing(1:2)
     real(rkind) :: timing_step(1:2)
     integer :: icyc_loop, iercuda, istat
+    integer :: hours, minutes, seconds, ms
+    integer(kind=8) :: coprocess_only, simulation_only
 
     call self%initialize(filename=filename)
+    
+    self%total_ms = 0
+    self%coprocess_ms = 0
+    self%catalyst_execute_ms = 0
 
     associate(icyc0 => self%equation_base%icyc0, icyc => self%equation_base%icyc,&
     & time => self%equation_base%time, iter_dt_recompute => self%equation_base%iter_dt_recompute,&
@@ -1654,7 +1662,51 @@ contains
       call mpi_barrier(mpi_comm_world, self%error) ; timing(2) = mpi_wtime()
       if(self%num_iter > 0) then
         if (self%masterproc) then
-          write(*,'(a, f18.10)') 'averaged timing: ', (timing(2) - timing(1))/(self%equation_base%icyc-self%equation_base%icyc0)
+          self%total_ms = nint((timing(2) - timing(1)) * 1000.0d0, kind=8)
+          coprocess_only = self%coprocess_ms - self%catalyst_execute_ms
+          simulation_only = self%total_ms - self%coprocess_ms
+
+          write(*,*) ''
+          write(*,*) '======================== Bench ========================'
+
+          hours = int(self%total_ms / 3600000_8)
+          minutes = int(mod(self%total_ms, 3600000_8) / 60000_8)
+          seconds = int(mod(self%total_ms, 60000_8) / 1000_8)
+          ms = int(mod(self%total_ms, 1000_8))
+          write(*,'(a, i0.2, a, i0.2, a, i0.2, a, i0.3, a)') &
+            'Total time: ', hours, 'h', minutes, 'm', seconds, '.', ms, 's'
+
+          hours = int(simulation_only / 3600000_8)
+          minutes = int(mod(simulation_only, 3600000_8) / 60000_8)
+          seconds = int(mod(simulation_only, 60000_8) / 1000_8)
+          ms = int(mod(simulation_only, 1000_8))
+          write(*,'(a, i0.2, a, i0.2, a, i0.2, a, i0.3, a)') &
+            'Simulation only time: ', hours, 'h', minutes, 'm', seconds, '.', ms, 's'
+
+          hours = int(self%coprocess_ms / 3600000_8)
+          minutes = int(mod(self%coprocess_ms, 3600000_8) / 60000_8)
+          seconds = int(mod(self%coprocess_ms, 60000_8) / 1000_8)
+          ms = int(mod(self%coprocess_ms, 1000_8))
+          write(*,'(a, i0.2, a, i0.2, a, i0.2, a, i0.3, a)') &
+            'Overhead total time: ', hours, 'h', minutes, 'm', seconds, '.', ms, 's'
+
+          hours = int(self%catalyst_execute_ms / 3600000_8)
+          minutes = int(mod(self%catalyst_execute_ms, 3600000_8) / 60000_8)
+          seconds = int(mod(self%catalyst_execute_ms, 60000_8) / 1000_8)
+          ms = int(mod(self%catalyst_execute_ms, 1000_8))
+          write(*,'(a, i0.2, a, i0.2, a, i0.2, a, i0.3, a)') &
+            'Catalyst execution time: ', hours, 'h', minutes, 'm', seconds, '.', ms, 's'
+
+          hours = int(coprocess_only / 3600000_8)
+          minutes = int(mod(coprocess_only, 3600000_8) / 60000_8)
+          seconds = int(mod(coprocess_only, 60000_8) / 1000_8)
+          ms = int(mod(coprocess_only, 1000_8))
+          write(*,'(a, i0.2, a, i0.2, a, i0.2, a, i0.3, a)') &
+            'Coprocess only time (copy the data): ', hours, 'h', minutes, 'm', seconds, '.', ms, 's'
+
+          write(*,*) '======================================================='
+          write(*,*) ''
+          
         endif
       endif
 
@@ -1730,6 +1782,10 @@ contains
   subroutine insitu_coprocess(self)
     class(equation_singleideal_amd_object), intent(inout) :: self
     integer :: l,i,j,k,ll
+    real(rkind) :: timing(1:2)
+
+    timing(1) = mpi_wtime()
+
     call self%update_ghost()
     call self%base_amd%bcswap_edges_corners()
     associate(nx => self%nx, ny => self%ny, nz => self%nz, ng => self%ng, visc_model => self%visc_mo&
@@ -1813,10 +1869,15 @@ contains
       endif
     endassociate
 
+    timing(2) = mpi_wtime()
+    self%coprocess_ms = self%coprocess_ms + (nint((timing(2) - timing(1)) * 1000.0d0, kind=8))
+
   end subroutine insitu_coprocess
 
   subroutine insitu_do_catalyst_execute(self)
     class(equation_singleideal_amd_object), intent(inout) :: self
+
+    real(rkind) :: timing(1:2)
 
     integer :: cycle
     real(real64) :: time
@@ -1826,6 +1887,8 @@ contains
     integer(kind(catalyst_status)) :: code
     integer :: exit_code
     integer :: l
+
+    timing(1) = mpi_wtime()
 
     catalyst_exec_params = catalyst_conduit_node_create()
     call catalyst_conduit_node_set_path_int64(catalyst_exec_params, "catalyst/state/timestep",&
@@ -1906,6 +1969,9 @@ contains
       deallocate(vx)
 
     endassociate
+    
+    timing(2) = mpi_wtime()
+    self%catalyst_execute_ms = self%catalyst_execute_ms + (nint((timing(2) - timing(1)) * 1000.0d0, kind=8))
 
   endsubroutine insitu_do_catalyst_execute
 
