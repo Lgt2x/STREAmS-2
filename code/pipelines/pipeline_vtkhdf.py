@@ -4,12 +4,23 @@ import paraview
 paraview.compatibility.major = 6
 paraview.compatibility.minor = 1
 
+# import os
+# from vtkmodules.vtkCommonCore import vtkLogger
+
+# rank = os.environ.get("OMPI_COMM_WORLD_RANK", "0")
+# vtkLogger.SetStderrVerbosity(vtkLogger.VERBOSITY_TRACE)
+# vtkLogger.LogToFile(
+#     f"/tmp/catalyst-rank-{rank}.log",
+#     vtkLogger.APPEND,
+#     vtkLogger.VERBOSITY_TRACE,
+# )
+
 #### import the simple module from the paraview
 from paraview.simple import *
 #### disable automatic camera reset on 'Show'
 paraview.simple._DisableFirstRenderCameraReset()
 
-LoadPlugin('/home/sciviz/dev/abdessamed/paraview/build/lib/paraview-6.1/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
+LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
 
 # ----------------------------------------------------------------
 # setup views used in the visualization
@@ -62,7 +73,7 @@ vTKmContour1.Set(
 # ----------------------------------------------------------------
 
 # create extractor
-vTKHDF1 = CreateExtractor('VTKHDF', vTKmContour1, registrationName='VTKHDF1')
+vTKHDF1 = CreateExtractor('VTKHDF', grid, registrationName='VTKHDF1')
 # trace defaults for the extractor.
 # init the 'VTKHDF' selected for 'Writer'
 vTKHDF1.Writer.Input = vTKmContour1
@@ -82,3 +93,12 @@ if __name__ == '__main__':
     # Code for non in-situ environments; if executing in post-processing
     # i.e. non-Catalyst mode, let's generate extracts using Catalyst options
     SaveExtractsUsingCatalystOptions(options)
+
+def catalyst_execute(info):
+    global grid
+    grid.UpdatePipeline()
+    print("-----------------------------------")
+    print("executing (cycle={}, time={})".format(info.cycle, info.time))
+    print("bounds:", grid.GetDataInformation().GetBounds())
+    print("cells:", grid.GetDataInformation().GetNumberOfCells())
+    print("points:", grid.GetDataInformation().GetNumberOfPoints())
