@@ -23,7 +23,7 @@ renderView1.Set(
     CameraViewUp=[0.06844151213220598, 0.9613468404565861, -0.2666983535029722],
 )
 
-LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-5.11/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
+LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
 
 # ----------------------------------------------------------------
 # setup the data processing pipelines

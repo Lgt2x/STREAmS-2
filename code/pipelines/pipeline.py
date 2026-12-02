@@ -1,143 +1,162 @@
 # script-version: 2.0
-# Catalyst state generated using paraview version 6.1.1-604-gea0532411b
+import os
+
 import paraview
 paraview.compatibility.major = 6
-paraview.compatibility.minor = 1
+paraview.compatibility.minor = 2
 
-#### import the simple module from the paraview
 from paraview.simple import *
-#### disable automatic camera reset on 'Show'
 paraview.simple._DisableFirstRenderCameraReset()
 
-LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-5.11/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
+LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
 
-# ----------------------------------------------------------------
-# setup views used in the visualization
-# ----------------------------------------------------------------
 
-# Create a new 'Render View'
-renderView1 = CreateView('RenderView')
-renderView1.Set(
-    ViewSize=[1430, 764],
-    CenterOfRotation=[22.711137728765607, 6.401265621185303, 0.9900000244379044],
-    UseLight=0,
-    CameraPosition=[17.529220002960436, 4.823964458437474, 18.04566259071908],
-    CameraFocalPoint=[27.199490008891683, 2.607261808270345, 4.945069597591487],
-    CameraViewUp=[0.10982450434389564, 0.9901819144796049, -0.08647747962979765],
+config_name = f"{os.getenv("PV_PIPELINE")}_{os.getenv("PV_RENDERING")}{"_Viskores" if os.getenv("PV_VISKORES") == "1" else ""}"
+def catalyst_initialize():
+    from vtkmodules.vtkAcceleratorsVTKmCore import vtkmDeviceSelection
+    print(f"Viskores available devices: {vtkmDeviceSelection.GetAvailableDevices()}")
+    print(f"Config: {config_name}")
+    assert vtkmDeviceSelection.ForceDevice("Kokkos")
+
+
+view_size=(3840, 2160)
+
+if os.getenv("PV_RENDERING") == "ANARI":
+    view = CreateView('AnariRenderView')
+else:
+    view = CreateView('RenderView')
+
+view.Set(
+    ViewSize=view_size,
+    CenterOfRotation=[22.711137728765607, 6.401265621185303, 0.8250000178813934],
+    CameraPosition=[33.60777803205673, 6.954181481801093, 15.536041572154035],
+    CameraFocalPoint=[29.67586590675727, 2.356536483241689, 0.25006328086694424],
+    CameraViewUp=[0.17516831705378022, 0.929481713268279, -0.32462255836649934],
+    ANARIRendererParameters=['ambientRadiance', '1', '1', 'crosshairs', '0', 'false', 'denoise', '0', 'true', 'fadeOutDenoiser', '0', 'true', 'pixelSamples', '1', '10', 'upscale', '0', 'true'],
+    ANARILibrary=["environment"]
 )
 
-# ----------------------------------------------------------------
-# setup the data processing pipelines
-# ----------------------------------------------------------------
+if os.getenv("PV_RENDERING") == "Ospray":
+    materialLibrary1 = GetMaterialLibrary()
+    view.Set(
+        EnableRayTracing=1,
+        BackEnd='OSPRay pathtracer',
+        SamplesPerPixel=5,
+        OSPRayMaterialLibrary=materialLibrary1,
+    )
 
-# create a new 'XML Partitioned Dataset Reader'
-grid = XMLPartitionedDatasetReader(registrationName='grid')
-grid.PointArrayStatus = ['u', 'v', 'w']
 
-# create a new 'Merge Vector Components'
-mergeVectorComponents1 = MergeVectorComponents(registrationName='MergeVectorComponents1', Input=grid)
-mergeVectorComponents1.Set(
-    XArray='u',
-    YArray='v',
-    ZArray='w',
-)
+# Catalyst source
+grid = XMLPartitionedDatasetReader(registrationName='grid', FileName=['/home/sciviz/dev/catalyst-gpu/STREAmS-2/code/datasets_iter_1k_dt_1e-2/grid_000001.vtpd'])
+grid.PointArrayStatus = ['u', 'v', 'w', 'swirling_strength']
 
-# create a new 'VTKm Gradient'
-vTKmGradient1 = VTKmGradient(registrationName='VTKmGradient1', Input=mergeVectorComponents1)
-vTKmGradient1.Set(
-    ScalarArray=['POINTS', 'Vector'],
-    ComputeGradient=0,
-    ComputeQCriterion=1,
-)
+if os.getenv("PV_PIPELINE") == "Surface":
+    display = Show(grid, view, 'StructuredGridRepresentation')
 
-# create a new 'VTKm Contour'
-vTKmContour1 = VTKmContour(registrationName='VTKmContour1', Input=vTKmGradient1)
-vTKmContour1.Set(
-    ContourBy=['POINTS', 'Q-criterion'],
-    Isosurfaces=[0.55],
-)
+    wLUT = GetColorTransferFunction('w')
+    wLUT.Set(
+        RGBPoints=GenerateRGBPoints(
+            range_min=-0.2920464850311993,
+            range_max=0.29567244068295523,
+        ),
+        ScalarRangeInitialized=1.0,
+    )
+    display.Set(
+        Representation='Surface',
+        ColorArrayName=['POINTS', 'w'],
+        LookupTable=wLUT,
+        Assembly='Hierarchy',
+    )
 
-# ----------------------------------------------------------------
-# setup the visualization in view 'renderView1'
-# ----------------------------------------------------------------
+    display.ScaleTransferFunction.Points = [0.0, 0.0, 0.5, 0.0, 93.09821806335833, 1.0, 0.5, 0.0]
+    display.OpacityTransferFunction.Points = [0.0, 0.0, 0.5, 0.0, 93.09821806335833, 1.0, 0.5, 0.0]
 
-# show data from vTKmContour1
-vTKmContour1Display = Show(vTKmContour1, renderView1, 'GeometryRepresentation')
+    wLUTColorBar = GetScalarBar(wLUT, view)
+    wLUTColorBar.Set(
+        Title='w',
+        ComponentTitle='',
+    )
 
-# get color transfer function/color map for 'u'
-uLUT = GetColorTransferFunction('u')
-uLUT.Set(
-    RGBPoints=GenerateRGBPoints(
-        range_min=0.0,
-        range_max=3.557352405923364,
-    ),
-    ScalarRangeInitialized=1.0,
-)
+    wLUTColorBar.Visibility = 1
+    display.SetScalarBarVisibility(view, True)
 
-# trace defaults for the display properties.
-vTKmContour1Display.Set(
-    Representation='Surface',
-    ColorArrayName=['POINTS', 'u'],
-    LookupTable=uLUT,
-    SelectNormalArray='Normals',
-    Assembly='Hierarchy',
-)
 
-# init the 'Piecewise Function' selected for 'ScaleTransferFunction'
-vTKmContour1Display.ScaleTransferFunction.Points = [-133.58754108740038, 0.0, 0.5, 0.0, 47.50490854468916, 1.0, 0.5, 0.0]
+    wPWF = GetOpacityTransferFunction('w')
+    wPWF.Set(
+        Points=[-0.2920464850311993, 0.0, 0.5, 0.0, 0.29567244068295523, 1.0, 0.5, 0.0],
+        ScalarRangeInitialized=1,
+    )
+elif os.getenv("PV_PIPELINE") == "Contour":
+    mergeVectorComponents1 = MergeVectorComponents(registrationName='MergeVectorComponents1', Input=grid)
+    mergeVectorComponents1.Set(
+        XArray='u',
+        YArray='v',
+        ZArray='w',
+        OutputVectorName='velocity',
+    )
 
-# init the 'Piecewise Function' selected for 'OpacityTransferFunction'
-vTKmContour1Display.OpacityTransferFunction.Points = [-133.58754108740038, 0.0, 0.5, 0.0, 47.50490854468916, 1.0, 0.5, 0.0]
+    if os.getenv("PV_VISKORES") == "1":
+        gradient = VTKmGradient(registrationName='VTKmGradient1', Input=mergeVectorComponents1)
+        gradient.Set(
+            ScalarArray=['POINTS', 'velocity'],
+            ComputeGradient=0,
+            ComputeQCriterion=1,
+        )
+        contour = VTKmContour(registrationName='VTKmContour1', Input=gradient)
+        contour.Set(
+            ContourBy=['POINTS', 'Q-criterion'],
+            Isosurfaces=[0.55],
+        )
+    else:
+        gradient = Gradient(registrationName='Gradient1', Input=mergeVectorComponents1)
+        gradient.Set(
+            ScalarArray=['POINTS', 'velocity'],
+            ComputeQCriterion=1,
+        )
 
-# setup the color legend parameters for each legend in this view
+        contour = Contour(registrationName='Contour1', Input=gradient)
+        contour.Set(
+            ContourBy=['POINTS', 'Q Criterion'],
+            Isosurfaces=[1.0],
+        )
 
-# get color legend/bar for uLUT in view renderView1
-uLUTColorBar = GetScalarBar(uLUT, renderView1)
-uLUTColorBar.Set(
-    Title='u',
-    ComponentTitle='',
-)
+    display = Show(contour, view, 'GeometryRepresentation')
+    velocityLUT = GetColorTransferFunction('velocity')
+    velocityLUT.Set(
+        RGBPoints=GenerateRGBPoints(
+            range_min=0.0,
+            range_max=3.5539329071004873,
+        ),
+        ScalarRangeInitialized=1.0,
+    )
+    display.Set(
+        Representation='Surface',
+        ColorArrayName=['POINTS', 'velocity'],
+        LookupTable=velocityLUT,
+        SelectNormalArray='Normals',
+    )
+    display.ScaleTransferFunction.Points = [-4.450210094451904, 0.0, 0.5, 0.0, -4.449233531951904, 1.0, 0.5, 0.0]
+    display.OpacityTransferFunction.Points = [-4.450210094451904, 0.0, 0.5, 0.0, -4.449233531951904, 1.0, 0.5, 0.0]
+    velocityLUTColorBar = GetScalarBar(velocityLUT, view)
+    velocityLUTColorBar.Set(
+        Title='velocity',
+        ComponentTitle='Magnitude',
+    )
+elif os.getenv("PV_PIPELINE") == "Volume":
+    pass
 
-# set color bar visibility
-uLUTColorBar.Visibility = 1
 
-# show color legend
-vTKmContour1Display.SetScalarBarVisibility(renderView1, True)
-
-# ----------------------------------------------------------------
-# setup color maps and opacity maps used in the visualization
-# note: the Get..() functions create a new object, if needed
-# ----------------------------------------------------------------
-
-# get opacity transfer function/opacity map for 'u'
-uPWF = GetOpacityTransferFunction('u')
-uPWF.Set(
-    Points=[0.0, 0.0, 0.5, 0.0, 3.557352405923364, 1.0, 0.5, 0.0],
-    ScalarRangeInitialized=1,
-)
-
-# ----------------------------------------------------------------
-# setup extractors
-# ----------------------------------------------------------------
-
-# create extractor
-pNG1 = CreateExtractor('PNG', renderView1, registrationName='PNG1')
-# trace defaults for the extractor.
-# init the 'PNG' selected for 'Writer'
+pNG1 = CreateExtractor('PNG', view, registrationName='PNG1')
 pNG1.Writer.Set(
-    FileName='RenderView1_{timestep:06d}{camera}.png',
-    ImageResolution=[3840, 2160],
+    FileName='Render_{timestep:06d}.png',
+    ImageResolution=view_size,
     Format='PNG',
 )
 
-# ----------------------------------------------------------------
-# setup camera links
-# ----------------------------------------------------------------
-
-# ------------------------------------------------------------------------------
 # Catalyst options
 from paraview import catalyst
 options = catalyst.Options()
+options.ExtractsOutputDirectory = f"extracts/{config_name}"
 
 # ------------------------------------------------------------------------------
 if __name__ == '__main__':
