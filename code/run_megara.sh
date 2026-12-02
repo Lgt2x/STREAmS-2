@@ -12,14 +12,16 @@ export CATALYST_IMPLEMENTATION_NAME=paraview
 export CATALYST_IMPLEMENTATION_PATHS=/home/sciviz/dev/catalyst-gpu/paraview/build-release/lib/catalyst
 
 # Pipeline settings
-export PV_VISKORES=0
-export PV_RENDERING="OpenGL"
+export PV_VISKORES=1
+# export PV_RENDERING="OpenGL"
 # export PV_RENDERING="Ospray"
-# export PV_RENDERING="ANARI"
+export PV_RENDERING="ANARI"
 # export PV_PIPELINE="Surface"
 export PV_PIPELINE="Contour"
 # export PV_PIPELINE="Volume"
 
+# export PV_MEMORY_TRACE=1
+export VISKORES_DEVICE=Kokkos
+
 rm -fr datasets
 "$HOME/opt/mpi-rocm/bin/mpiexec" --mca pml ucx -np 1 ~/dev/catalyst-gpu/STREAmS-2/code/streams_2.exe
- 

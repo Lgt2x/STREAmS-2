@@ -43,9 +43,31 @@ Coprocess only time (copy the data): 00h00m00.187s
 ## Contour_ANARI_Viskores
 
  ======================== Bench ========================
-Total time: 00h00m27.969s
-Simulation only time: 00h00m02.466s
-Overhead total time: 00h00m25.503s
-Catalyst execution time: 00h00m25.322s
-Coprocess only time (copy the data): 00h00m00.181s
+Total time: 00h00m25.586s
+Simulation only time: 00h00m02.469s
+Overhead total time: 00h00m23.117s
+Catalyst execution time: 00h00m22.931s
+Coprocess only time (copy the data): 00h00m00.186s
+ =======================================================
+
+After optimization, copy elimination
+
+## Contour_ANARI_Viskores
+
+ ======================== Bench ========================
+Total time: 00h00m24.739s
+Simulation only time: 00h00m02.468s
+Overhead total time: 00h00m22.271s
+Catalyst execution time: 00h00m22.088s
+Coprocess only time (copy the data): 00h00m00.183s
+ =======================================================
+
+## Contour_OpenGL_Viskores
+
+ ======================== Bench ========================
+Total time: 00h00m09.932s
+Simulation only time: 00h00m02.492s
+Overhead total time: 00h00m07.440s
+Catalyst execution time: 00h00m07.253s
+Coprocess only time (copy the data): 00h00m00.187s
  =======================================================
