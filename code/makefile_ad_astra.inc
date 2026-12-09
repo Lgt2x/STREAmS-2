@@ -25,7 +25,7 @@ HIP_PLATFORM=amd
 HIPFC = ftn
 HIPCC = hipcc -fPIC --offload-arch=gfx90a
 INCLUDE   = -I/opt/cray/pe/mpich/9.0.1/ofi/gnu/11.2/include -I/lus/home/CT6/cad17326/fmazen/cgpu/hipfort/install/include/fortran/f95/hipfort/amdgcn/
-FCLIBS    = -L/opt/cray/pe/mpich/9.0.1/ofi/gnu/11.2/lib -lmpi -L/opt/cray/pe/mpich/9.0.1/gtl/lib -lmpi_gtl_hsa -Wl,--copy-dt-needed-entries -L/lus/home/CT6/cad17326/fmazen/cgpu/hipfort/install/lib/fortran/f95 -lhipfort-amdgcn -L/opt/rocm-7.2.0/lib -lamdhip64 -Wl,-rpath,/opt/rocm-7.2.0/lib -lstdc++
+FCLIBS    = -L/opt/cray/pe/mpich/9.0.1/ofi/gnu/11.2/lib -lmpi -L/opt/cray/pe/mpich/9.0.1/gtl/lib -lmpi_gtl_hsa -Wl,--copy-dt-needed-entries -L/lus/home/CT6/cad17326/fmazen/cgpu/hipfort/install/lib/fortran/f95 -lhipfort-amdgcn -L/opt/rocm-6.4.3/lib -lamdhip64 -Wl,-rpath,/opt/rocm-6.4.3/lib -lstdc++
 
 CATALYST_INCLUDE = -I/lus/home/CT6/cad17326/fmazen/cgpu/catalyst_f/install/include/catalyst-2.1 -I/lus/home/CT6/cad17326/fmazen/cgpu/catalyst_f/install/include/catalyst-2.1/conduit
 CATALYST_LDFLAGS = -Wl,-rpath,/lus/home/CT6/cad17326/fmazen/cgpu/catalyst_f/install/lib64 /lus/home/CT6/cad17326/fmazen/cgpu/catalyst_f/install/lib64/libcatalyst.so.3 /lus/home/CT6/cad17326/fmazen/cgpu/catalyst_f/install/lib64/libcatalyst_fortran.so -Wl,-rpath,/lus/home/CT6/cad17326/fmazen/cgpu/catalyst_f/install/lib64/catalyst/
