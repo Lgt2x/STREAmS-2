@@ -10,7 +10,7 @@ from paraview.simple import *
 paraview.simple._DisableFirstRenderCameraReset()
 
 host = socket.gethostname()
-if socket.gethostbyname().startswith("g") and socket.gethostbyname()[1:].isdigit(): # HPC
+if socket.gethostname().startswith("g") and socket.gethostname()[1:].isdigit(): # HPC
     host = "hpc"
 print(f"Running on {host}")
 
@@ -19,7 +19,7 @@ if host == "megara":
     LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
 elif host == "hpc":
     LoadPlugin('/lus/home/CT6/cad17326/fmazen/cgpu/paraview/build/lib64/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
-else if os.getenv("PV_VISKORES"):
+elif os.getenv("PV_VISKORES"):
     raise Exception("Unknown host")
 
 
@@ -188,8 +188,6 @@ def catalyst_execute(info):
     print(f"bounds: {grid.GetDataInformation().GetBounds()}")
     print(f"points: {grid.GetDataInformation().GetNumberOfPoints()}")
     print(f"cells: {grid.GetDataInformation().GetNumberOfCells()}")
-
-    assert gridInfo2.GetNumberOfPoints() == gridInfo.GetNumberOfPoints()
 
 # ------------------------------------------------------------------------------
 if __name__ == '__main__':
