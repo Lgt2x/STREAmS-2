@@ -36,6 +36,7 @@ export PV_RENDERING="ANARI"
 export PV_PIPELINE="Contour"
 # export PV_PIPELINE="Volume"
 
+export PV_FILE_EXPORT=1
 # export PV_MEMORY_TRACE=1
 export VISKORES_DEVICE=Kokkos
 

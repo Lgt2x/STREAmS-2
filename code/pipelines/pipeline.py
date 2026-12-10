@@ -5,14 +5,22 @@ import socket
 import paraview
 paraview.compatibility.major = 6
 paraview.compatibility.minor = 2
+from vtkmodules.vtkParallelCore import vtkCommunicator, vtkMultiProcessController
 
 from paraview.simple import *
 paraview.simple._DisableFirstRenderCameraReset()
 
+def print0(*args, **kwargs):
+    controller = vtkMultiProcessController.GetGlobalController()
+    if controller.GetLocalProcessId() == 0:
+        print(*args, **kwargs)
+
 host = socket.gethostname()
 if socket.gethostname().startswith("g") and socket.gethostname()[1:].isdigit(): # HPC
     host = "hpc"
-print(f"Running on {host}")
+print0(f"Running on {host}")
+
+
 
 
 if host == "megara":
@@ -26,8 +34,8 @@ elif os.getenv("PV_VISKORES"):
 config_name = f"{os.getenv("PV_PIPELINE")}_{os.getenv("PV_RENDERING")}{"_Viskores" if os.getenv("PV_VISKORES") == "1" else ""}"
 def catalyst_initialize():
     from vtkmodules.vtkAcceleratorsVTKmCore import vtkmDeviceSelection
-    print(f"Viskores available devices: {vtkmDeviceSelection.GetAvailableDevices()}")
-    print(f"Config: {config_name}")
+    print0(f"Viskores available devices: {vtkmDeviceSelection.GetAvailableDevices()}")
+    print0(f"Config: {config_name}")
     assert vtkmDeviceSelection.ForceDevice("Kokkos")
 
 
@@ -182,12 +190,11 @@ else:
 def catalyst_execute(info):
     global grid
     grid.UpdatePipeline()
-
-    print("-----------------------------------")
-    print("Catalyst executing (cycle={}, time={})".format(info.cycle, info.time))
-    print(f"bounds: {grid.GetDataInformation().GetBounds()}")
-    print(f"points: {grid.GetDataInformation().GetNumberOfPoints()}")
-    print(f"cells: {grid.GetDataInformation().GetNumberOfCells()}")
+    print0("-----------------------------------")
+    print0("Catalyst executing (cycle={}, time={})".format(info.cycle, info.time))
+    print0(f"bounds: {grid.GetDataInformation().GetBounds()}")
+    print0(f"points: {grid.GetDataInformation().GetNumberOfPoints()}")
+    print0(f"cells: {grid.GetDataInformation().GetNumberOfCells()}")
 
 # ------------------------------------------------------------------------------
 if __name__ == '__main__':
