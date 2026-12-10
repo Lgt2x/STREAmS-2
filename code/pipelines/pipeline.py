@@ -1,5 +1,6 @@
 # script-version: 2.0
 import os
+import socket
 
 import paraview
 paraview.compatibility.major = 6
@@ -8,7 +9,18 @@ paraview.compatibility.minor = 2
 from paraview.simple import *
 paraview.simple._DisableFirstRenderCameraReset()
 
-LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
+host = socket.gethostname()
+if socket.gethostbyname().startswith("g") and socket.gethostbyname()[1:].isdigit(): # HPC
+    host = "hpc"
+print(f"Running on {host}")
+
+
+if host == "megara":
+    LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
+elif host == "hpc":
+    LoadPlugin('/lus/home/CT6/cad17326/fmazen/cgpu/paraview/build/lib64/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
+else if os.getenv("PV_VISKORES"):
+    raise Exception("Unknown host")
 
 
 config_name = f"{os.getenv("PV_PIPELINE")}_{os.getenv("PV_RENDERING")}{"_Viskores" if os.getenv("PV_VISKORES") == "1" else ""}"
@@ -146,6 +158,10 @@ elif os.getenv("PV_PIPELINE") == "Volume":
     pass
 
 
+if os.getenv("PV_FILE_EXPORT"):
+    vtpd = CreateExtractor('VTPD', grid, registrationName='VTPD')
+    vtpd.Writer.FileName = "grid_{timestep:04d}.vtpd"
+
 pNG1 = CreateExtractor('PNG', view, registrationName='PNG1')
 pNG1.Writer.Set(
     FileName='Render_{timestep:06d}.png',
@@ -156,7 +172,24 @@ pNG1.Writer.Set(
 # Catalyst options
 from paraview import catalyst
 options = catalyst.Options()
-options.ExtractsOutputDirectory = f"extracts/{config_name}"
+options.GlobalTrigger = 'TimeStep'
+options.GlobalTrigger.Frequency = 1
+if host == "hpc":
+    options.ExtractsOutputDirectory = f"{os.getenv('WORKDIR')}/stream_extracts/{config_name}"
+else:
+    options.ExtractsOutputDirectory = f"extracts/{config_name}"
+
+def catalyst_execute(info):
+    global grid
+    grid.UpdatePipeline()
+
+    print("-----------------------------------")
+    print("Catalyst executing (cycle={}, time={})".format(info.cycle, info.time))
+    print(f"bounds: {grid.GetDataInformation().GetBounds()}")
+    print(f"points: {grid.GetDataInformation().GetNumberOfPoints()}")
+    print(f"cells: {grid.GetDataInformation().GetNumberOfCells()}")
+
+    assert gridInfo2.GetNumberOfPoints() == gridInfo.GetNumberOfPoints()
 
 # ------------------------------------------------------------------------------
 if __name__ == '__main__':
