@@ -71,3 +71,14 @@ Overhead total time: 00h00m07.440s
 Catalyst execution time: 00h00m07.253s
 Coprocess only time (copy the data): 00h00m00.187s
  =======================================================
+
+dt 1e-2, 1k iterations, nzmax=8, 250 pixel samples
+ ======================== Bench ========================
+Total time: 00h34m24.306s
+Simulation only time: 00h06m31.727s
+Overhead total time: 00h27m52.579s
+Catalyst execution time: 00h27m50.126s
+Coprocess only time (copy the data): 00h00m02.453s
+ =======================================================
+
+# Results Ad Astra

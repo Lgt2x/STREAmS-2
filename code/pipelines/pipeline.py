@@ -21,9 +21,8 @@ if socket.gethostname().startswith("g") and socket.gethostname()[1:].isdigit(): 
 print0(f"Running on {host}")
 
 
-
-
-if host == "megara":
+# Hardcoded plugin paths for each used host
+if host == "Megara":
     LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
 elif host == "hpc":
     LoadPlugin('/lus/home/CT6/cad17326/fmazen/cgpu/paraview/build/lib64/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
@@ -49,10 +48,10 @@ else:
 view.Set(
     ViewSize=view_size,
     CenterOfRotation=[22.711137728765607, 6.401265621185303, 0.8250000178813934],
-    CameraPosition=[33.60777803205673, 6.954181481801093, 15.536041572154035],
-    CameraFocalPoint=[29.67586590675727, 2.356536483241689, 0.25006328086694424],
-    CameraViewUp=[0.17516831705378022, 0.929481713268279, -0.32462255836649934],
-    ANARIRendererParameters=['ambientRadiance', '1', '1', 'crosshairs', '0', 'false', 'denoise', '0', 'true', 'fadeOutDenoiser', '0', 'true', 'pixelSamples', '1', '10', 'upscale', '0', 'true'],
+    CameraPosition=[26.798473920201616, 2.636633700991591, 7.666332965437178],
+    CameraFocalPoint=[28.174157464539512, 1.7492292834125298, 4.485114137410229],
+    CameraViewUp=[0.2092732892351265, 0.9615694052958461, -0.17773285912206532],
+    ANARIRendererParameters=['ambientRadiance', '1', '1', 'crosshairs', '0', 'false', 'denoise', '0', 'true', 'fadeOutDenoiser', '0', 'true', 'pixelSamples', '1', '100', 'upscale', '0', 'true'],
     ANARILibrary=["environment"]
 )
 
@@ -71,7 +70,7 @@ grid = XMLPartitionedDatasetReader(registrationName='grid', FileName=['/home/sci
 grid.PointArrayStatus = ['u', 'v', 'w', 'swirling_strength']
 
 if os.getenv("PV_PIPELINE") == "Surface":
-    display = Show(grid, view, 'StructuredGridRepresentation')
+    contour_display = Show(grid, view, 'StructuredGridRepresentation')
 
     wLUT = GetColorTransferFunction('w')
     wLUT.Set(
@@ -81,15 +80,15 @@ if os.getenv("PV_PIPELINE") == "Surface":
         ),
         ScalarRangeInitialized=1.0,
     )
-    display.Set(
+    contour_display.Set(
         Representation='Surface',
         ColorArrayName=['POINTS', 'w'],
         LookupTable=wLUT,
         Assembly='Hierarchy',
     )
 
-    display.ScaleTransferFunction.Points = [0.0, 0.0, 0.5, 0.0, 93.09821806335833, 1.0, 0.5, 0.0]
-    display.OpacityTransferFunction.Points = [0.0, 0.0, 0.5, 0.0, 93.09821806335833, 1.0, 0.5, 0.0]
+    contour_display.ScaleTransferFunction.Points = [0.0, 0.0, 0.5, 0.0, 93.09821806335833, 1.0, 0.5, 0.0]
+    contour_display.OpacityTransferFunction.Points = [0.0, 0.0, 0.5, 0.0, 93.09821806335833, 1.0, 0.5, 0.0]
 
     wLUTColorBar = GetScalarBar(wLUT, view)
     wLUTColorBar.Set(
@@ -98,7 +97,7 @@ if os.getenv("PV_PIPELINE") == "Surface":
     )
 
     wLUTColorBar.Visibility = 1
-    display.SetScalarBarVisibility(view, True)
+    contour_display.SetScalarBarVisibility(view, True)
 
 
     wPWF = GetOpacityTransferFunction('w')
@@ -140,7 +139,7 @@ elif os.getenv("PV_PIPELINE") == "Contour":
             Isosurfaces=[1.0],
         )
 
-    display = Show(contour, view, 'GeometryRepresentation')
+    contour_display = Show(contour, view, 'GeometryRepresentation')
     velocityLUT = GetColorTransferFunction('velocity')
     velocityLUT.Set(
         RGBPoints=GenerateRGBPoints(
@@ -149,18 +148,25 @@ elif os.getenv("PV_PIPELINE") == "Contour":
         ),
         ScalarRangeInitialized=1.0,
     )
-    display.Set(
+    contour_display.Set(
         Representation='Surface',
         ColorArrayName=['POINTS', 'velocity'],
         LookupTable=velocityLUT,
         SelectNormalArray='Normals',
     )
-    display.ScaleTransferFunction.Points = [-4.450210094451904, 0.0, 0.5, 0.0, -4.449233531951904, 1.0, 0.5, 0.0]
-    display.OpacityTransferFunction.Points = [-4.450210094451904, 0.0, 0.5, 0.0, -4.449233531951904, 1.0, 0.5, 0.0]
+    contour_display.ScaleTransferFunction.Points = [-4.450210094451904, 0.0, 0.5, 0.0, -4.449233531951904, 1.0, 0.5, 0.0]
+    contour_display.OpacityTransferFunction.Points = [-4.450210094451904, 0.0, 0.5, 0.0, -4.449233531951904, 1.0, 0.5, 0.0]
     velocityLUTColorBar = GetScalarBar(velocityLUT, view)
     velocityLUTColorBar.Set(
         Title='velocity',
         ComponentTitle='Magnitude',
+    )
+
+    outline_display = Show(grid, view, 'StructuredGridRepresentation')
+    outline_display.Set(
+        Representation='Outline',
+        ColorArrayName=[None, ''],
+        LineWidth=0.1,
     )
 elif os.getenv("PV_PIPELINE") == "Volume":
     pass
