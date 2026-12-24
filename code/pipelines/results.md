@@ -82,3 +82,5 @@ Coprocess only time (copy the data): 00h00m02.453s
  =======================================================
 
 # Results Ad Astra
+8 nodes, dt 1e-2, 120 iterations, nzmax=320, 200 pixel samples
+10min (timeout), 9 outputs

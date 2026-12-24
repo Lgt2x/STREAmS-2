@@ -20,12 +20,13 @@ if socket.gethostname().startswith("g") and socket.gethostname()[1:].isdigit(): 
     host = "hpc"
 print0(f"Running on {host}")
 
-
+ISOVALUE = 1.0
 # Hardcoded plugin paths for each used host
 if host == "Megara":
     LoadPlugin('/home/sciviz/dev/catalyst-gpu/paraview/build/lib/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
 elif host == "hpc":
     LoadPlugin('/lus/home/CT6/cad17326/fmazen/cgpu/paraview/build/lib64/paraview-6.2/plugins/VTKmFilters/VTKmFilters.so', remote=False, ns=globals())
+    ISOVALUE = 1.5 # More Z cells, more clutter in the turbulences
 elif os.getenv("PV_VISKORES"):
     raise Exception("Unknown host")
 
@@ -51,7 +52,7 @@ view.Set(
     CameraPosition=[26.798473920201616, 2.636633700991591, 7.666332965437178],
     CameraFocalPoint=[28.174157464539512, 1.7492292834125298, 4.485114137410229],
     CameraViewUp=[0.2092732892351265, 0.9615694052958461, -0.17773285912206532],
-    ANARIRendererParameters=['ambientRadiance', '1', '1', 'crosshairs', '0', 'false', 'denoise', '0', 'true', 'fadeOutDenoiser', '0', 'true', 'pixelSamples', '1', '100', 'upscale', '0', 'true'],
+    ANARIRendererParameters=['ambientRadiance', '1', '1', 'crosshairs', '0', 'false', 'denoise', '0', 'true', 'fadeOutDenoiser', '0', 'true', 'pixelSamples', '1', '200', 'upscale', '0', 'true'],
     ANARILibrary=["environment"]
 )
 
@@ -124,7 +125,7 @@ elif os.getenv("PV_PIPELINE") == "Contour":
         contour = VTKmContour(registrationName='VTKmContour1', Input=gradient)
         contour.Set(
             ContourBy=['POINTS', 'Q-criterion'],
-            Isosurfaces=[0.55],
+            Isosurfaces=[ISOVALUE],
         )
     else:
         gradient = Gradient(registrationName='Gradient1', Input=mergeVectorComponents1)
@@ -136,7 +137,7 @@ elif os.getenv("PV_PIPELINE") == "Contour":
         contour = Contour(registrationName='Contour1', Input=gradient)
         contour.Set(
             ContourBy=['POINTS', 'Q Criterion'],
-            Isosurfaces=[1.0],
+            Isosurfaces=[ISOVALUE],
         )
 
     contour_display = Show(contour, view, 'GeometryRepresentation')
