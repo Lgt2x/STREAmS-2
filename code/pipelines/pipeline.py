@@ -66,7 +66,7 @@ if os.getenv("PV_RENDERING") == "Ospray":
     view.Set(
         EnableRayTracing=1,
         BackEnd='OSPRay pathtracer',
-        SamplesPerPixel=spp,
+        SamplesPerPixel=int(spp),
         OSPRayMaterialLibrary=materialLibrary1,
     )
 

@@ -111,7 +111,7 @@ Overhead total time: 00h00m32.400s
 Catalyst execution time: 00h00m32.352s
 Coprocess only time (copy the data): 00h00m00.048s
  =======================================================
- 
+
 ## OpenGL osmesa viskores
 
  ======================== Bench ========================
@@ -120,4 +120,43 @@ Simulation only time: 00h00m00.658s
 Overhead total time: 00h00m13.801s
 Catalyst execution time: 00h00m13.753s
 Coprocess only time (copy the data): 00h00m00.048s
+ =======================================================
+
+# Ad Astra, 20spp
+## ANARI Viskores
+ ======================== Bench ========================
+Total time: 00h00m46.691s
+Simulation only time: 00h00m00.661s
+Overhead total time: 00h00m46.030s
+Catalyst execution time: 00h00m45.982s
+Coprocess only time (copy the data): 00h00m00.048s
+ =======================================================
+
+ ## ANARI no viskores
+  ======================== Bench ========================
+Total time: 00h00m55.022s
+Simulation only time: 00h00m00.661s
+Overhead total time: 00h00m54.361s
+Catalyst execution time: 00h00m54.312s
+Coprocess only time (copy the data): 00h00m00.049s
+ =======================================================
+
+ ## Opengl no viskores
+
+  ======================== Bench ========================
+Total time: 00h00m21.823s
+Simulation only time: 00h00m00.663s
+Overhead total time: 00h00m21.160s
+Catalyst execution time: 00h00m21.111s
+Coprocess only time (copy the data): 00h00m00.049s
+ =======================================================
+
+ ## Opengl viskores
+
+  ======================== Bench ========================
+Total time: 00h00m11.340s
+Simulation only time: 00h00m00.664s
+Overhead total time: 00h00m10.676s
+Catalyst execution time: 00h00m10.625s
+Coprocess only time (copy the data): 00h00m00.051s
  =======================================================
