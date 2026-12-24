@@ -46,13 +46,18 @@ if os.getenv("PV_RENDERING") == "ANARI":
 else:
     view = CreateView('RenderView')
 
+
+spp = '200' # High quality render
+if os.getenv("PV_BENCH"):
+    spp = '20'
+
 view.Set(
     ViewSize=view_size,
     CenterOfRotation=[22.711137728765607, 6.401265621185303, 0.8250000178813934],
     CameraPosition=[26.798473920201616, 2.636633700991591, 7.666332965437178],
     CameraFocalPoint=[28.174157464539512, 1.7492292834125298, 4.485114137410229],
     CameraViewUp=[0.2092732892351265, 0.9615694052958461, -0.17773285912206532],
-    ANARIRendererParameters=['ambientRadiance', '1', '1', 'crosshairs', '0', 'false', 'denoise', '0', 'true', 'fadeOutDenoiser', '0', 'true', 'pixelSamples', '1', '200', 'upscale', '0', 'true'],
+    ANARIRendererParameters=['ambientRadiance', '1', '1', 'crosshairs', '0', 'false', 'denoise', '0', 'true', 'fadeOutDenoiser', '0', 'true', 'pixelSamples', '1', spp, 'upscale', '0', 'true'],
     ANARILibrary=["environment"]
 )
 
@@ -61,7 +66,7 @@ if os.getenv("PV_RENDERING") == "Ospray":
     view.Set(
         EnableRayTracing=1,
         BackEnd='OSPRay pathtracer',
-        SamplesPerPixel=5,
+        SamplesPerPixel=spp,
         OSPRayMaterialLibrary=materialLibrary1,
     )
 

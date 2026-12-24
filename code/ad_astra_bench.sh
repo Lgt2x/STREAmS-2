@@ -7,7 +7,7 @@
 #SBATCH --ntasks-per-node=4
 #SBATCH --gpus-per-node=4
 #SBATCH --exclusive
-#SBATCH --time=0:20:00
+#SBATCH --time=0:30:00
 
 module purge
 module load PrgEnv-gnu-amd/8.6.0
@@ -19,7 +19,7 @@ module list
 export MPICH_GPU_SUPPORT_ENABLED=1
 export ANARI_LIBRARY=barney_hip
 export H=/lus/home/CT6/cad17326/fmazen
-export LD_LIBRARY_PATH=$H/cgpu/barney/build-rel:$H/cgpu/catalyst/build/install/lib64/:$LD_LIBRARY_PATH
+export LD_LIBRARY_PATH=$H/cgpu/barney/build-rel:$H/cgpu/catalyst/build/install/lib64/:$H/cgpu/ospray-2.12.0.x86_64.linux/lib/cmake/ospray-2.12.0/lib/:$LD_LIBRARY_PATH
 export PVBASE=$H/cgpu/paraview/build/bin
 export PYTHONPATH=~/cgpu/pynari/build:$PYTHONPATH
 export CATALYST_IMPLEMENTATION_NAME=paraview
@@ -32,8 +32,9 @@ cd $H/cgpu/STREAmS-2/code
 export PV_VISKORES=1
 export PV_RENDERING="ANARI"
 export PV_PIPELINE="Contour"
+export PV_BENCH=1
 
-export PV_FILE_EXPORT=1
+# export PV_FILE_EXPORT=1
 # export PV_MEMORY_TRACE=1
 export VISKORES_DEVICE=Kokkos
 
@@ -52,4 +53,8 @@ srun --ntasks=32 --ntasks-per-node=4 --cpus-per-task=8 --threads-per-core=1 --gp
 
 export PV_VISKORES=1
 echo "*** OpenGL osmesa VISKORES ***"
+srun --ntasks=32 --ntasks-per-node=4 --cpus-per-task=8 --threads-per-core=1 --gpus-per-task=1 --gpu-bind=closest -- "$H/cgpu/STREAmS-2/code/streams_2.exe"
+
+export PV_RENDERING="Ospray"
+echo "*** Ospray VISKORES ***"
 srun --ntasks=32 --ntasks-per-node=4 --cpus-per-task=8 --threads-per-core=1 --gpus-per-task=1 --gpu-bind=closest -- "$H/cgpu/STREAmS-2/code/streams_2.exe"

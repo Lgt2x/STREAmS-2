@@ -83,4 +83,41 @@ Coprocess only time (copy the data): 00h00m02.453s
 
 # Results Ad Astra
 8 nodes, dt 1e-2, 120 iterations, nzmax=320, 200 pixel samples
-10min (timeout), 9 outputs
+-> 10min (timeout), 9 outputs
+
+## ANARI VISKORES
+ ======================== Bench ========================
+Total time: 00h05m58.696s
+Simulation only time: 00h00m00.657s
+Overhead total time: 00h05m58.039s
+Catalyst execution time: 00h05m57.992s
+Coprocess only time (copy the data): 00h00m00.047s
+ =======================================================
+
+## ANARI no VISKORES
+ ======================== Bench ========================
+Total time: 00h06m03.017s
+Simulation only time: 00h00m00.659s
+Overhead total time: 00h06m02.358s
+Catalyst execution time: 00h06m02.310s
+Coprocess only time (copy the data): 00h00m00.048s
+ =======================================================
+
+## OpenGL osmesa no viskores
+ ======================== Bench ========================
+Total time: 00h00m33.057s
+Simulation only time: 00h00m00.657s
+Overhead total time: 00h00m32.400s
+Catalyst execution time: 00h00m32.352s
+Coprocess only time (copy the data): 00h00m00.048s
+ =======================================================
+ 
+## OpenGL osmesa viskores
+
+ ======================== Bench ========================
+Total time: 00h00m14.459s
+Simulation only time: 00h00m00.658s
+Overhead total time: 00h00m13.801s
+Catalyst execution time: 00h00m13.753s
+Coprocess only time (copy the data): 00h00m00.048s
+ =======================================================
